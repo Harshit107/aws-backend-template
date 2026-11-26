@@ -1,0 +1,94 @@
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+    user: root
+    environment:
+      FLOCI_STORAGE_MODE: hybrid
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "timeout 2 bash -c '</dev/tcp/127.0.0.1/4566'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 3s
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  floci-ui:
+    image: floci/floci-ui:0.7.0
+    container_name: floci-ui
+    ports:
+      - "4501:4500"
+    environment:
+      - PORT=4500
+      - FLOCI_CLOUD=aws
+      - FLOCI_ENDPOINT=http://floci:4566
+      - FLOCI_INFO_URL=http://floci:4566/_floci/info
+      - AWS_ENDPOINT_URL=http://floci:4566
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_SESSION_TOKEN=test
+    depends_on:
+      floci:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: clouddoc-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: clouddoc
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clouddoc"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: clouddoc-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 3s
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+    name: clouddoc_postgres_data
+  redis_data:
+    name: clouddoc_redis_data
+
+networks:
+  app-network:
+    name: clouddoc-network
+    driver: bridge
