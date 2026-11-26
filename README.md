@@ -67,9 +67,9 @@ A production-grade, modular backend template designed for high-velocity full-sta
 
 ## 🚀 3-Minute Quickstart
 
-### 1. Clone the repository
+### 1. Clone the repository (or click "Use this template" on GitHub)
 ```bash
-git clone <your-repo-url> my-backend-project
+git clone https://github.com/Harshit107/aws-backend-template.git my-backend-project
 cd my-backend-project
 ```
 
